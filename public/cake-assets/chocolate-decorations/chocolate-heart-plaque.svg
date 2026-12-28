@@ -1,0 +1,22 @@
+<svg viewBox="0 0 300 300" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <filter id="shadow">
+      <feDropShadow dx="0" dy="6" stdDeviation="6" flood-opacity="0.3"/>
+    </filter>
+    <linearGradient id="choco" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#4a2c11"/>
+      <stop offset="100%" stop-color="#281506"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffe066"/>
+      <stop offset="100%" stop-color="#d4af37"/>
+    </linearGradient>
+  </defs>
+
+  <g filter="url(#shadow)">
+    <path d="M 150 260 C 50 190 20 110 90 60 C 130 30 150 70 150 70 C 150 70 170 30 210 60 C 280 110 250 190 150 260 Z" fill="url(#choco)" stroke="#5c3818" stroke-width="4"/>
+    <path d="M 150 245 C 60 180 35 110 98 68 C 132 42 150 76 150 76 C 150 76 168 42 202 68 C 265 110 240 180 150 245 Z" fill="none" stroke="url(#gold)" stroke-width="2" stroke-dasharray="6,4"/>
+    <text x="150" y="140" text-anchor="middle" fill="url(#gold)" font-family="'Brush Script MT', 'Playfair Display', cursive" font-size="28" font-weight="bold">Happy</text>
+    <text x="150" y="175" text-anchor="middle" fill="url(#gold)" font-family="'Brush Script MT', 'Playfair Display', cursive" font-size="26" font-weight="bold">Birthday</text>
+  </g>
+</svg>

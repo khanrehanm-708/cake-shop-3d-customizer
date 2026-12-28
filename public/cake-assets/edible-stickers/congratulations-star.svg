@@ -1,0 +1,11 @@
+<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="starGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ff6b9d"/>
+      <stop offset="100%" stop-color="#c44569"/>
+    </linearGradient>
+  </defs>
+
+  <polygon points="100,10 112,45 150,55 118,80 125,120 100,100 75,120 82,80 50,55 88,45" fill="url(#starGrad)" stroke="#ffffff" stroke-width="3"/>
+  <text x="100" y="115" text-anchor="middle" fill="#ffffff" font-family="'Playfair Display', 'Georgia', serif" font-size="16" font-weight="bold">Congrats!</text>
+</svg>

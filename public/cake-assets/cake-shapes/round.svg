@@ -1,0 +1,34 @@
+<svg viewBox="0 0 500 500" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="12" stdDeviation="10" flood-opacity="0.15"/>
+    </filter>
+    <linearGradient id="cakeSide" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fff0f3"/>
+      <stop offset="50%" stop-color="#ffb7c5"/>
+      <stop offset="100%" stop-color="#e68a9c"/>
+    </linearGradient>
+    <linearGradient id="cakeTop" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#ffe4e8"/>
+    </linearGradient>
+    <linearGradient id="stand" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#e2e8f0"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Cake Stand -->
+  <ellipse cx="250" cy="420" rx="190" ry="25" fill="rgba(0,0,0,0.08)" />
+  <ellipse cx="250" cy="410" rx="180" ry="20" fill="url(#stand)" stroke="#cbd5e1" stroke-width="3" />
+  <path d="M 220 410 L 220 450 Q 250 460 280 450 L 280 410 Z" fill="url(#stand)" stroke="#cbd5e1" stroke-width="2"/>
+  <ellipse cx="250" cy="450" rx="60" ry="12" fill="url(#stand)" stroke="#cbd5e1" stroke-width="2"/>
+
+  <!-- Cake Body Round -->
+  <g filter="url(#shadow)">
+    <!-- Base Cylinder Side -->
+    <path d="M 90 240 L 90 370 Q 250 430 410 370 L 410 240 Z" fill="url(#cakeSide)"/>
+    <!-- Top Face -->
+    <ellipse cx="250" cy="240" rx="160" ry="60" fill="url(#cakeTop)" stroke="#ffa6b9" stroke-width="3"/>
+  </g>
+</svg>

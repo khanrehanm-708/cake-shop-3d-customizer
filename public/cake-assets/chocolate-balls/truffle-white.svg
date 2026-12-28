@@ -1,0 +1,13 @@
+<svg viewBox="0 0 150 150" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <radialGradient id="truffleWhite" cx="35%" cy="30%" r="70%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="50%" stop-color "#f5f0e8"/>
+      <stop offset="100%" stop-color "#e8dfd4"/>
+    </radialGradient>
+  </defs>
+
+  <circle cx="75" cy="75" r="65" fill="url(#truffleWhite)" stroke="#d4cfc5" stroke-width="2" filter="drop-shadow(0px 6px 10px rgba(0,0,0,0.2))"/>
+  <circle cx="60" cy="55" r="10" fill="#ffffff" opacity="0.5"/>
+  <circle cx="90" cy="65" r="6" fill="#ffffff" opacity="0.3"/>
+</svg>

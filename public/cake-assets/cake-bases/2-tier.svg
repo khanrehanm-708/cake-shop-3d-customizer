@@ -1,0 +1,10 @@
+<svg viewBox="0 0 500 500" xmlns="http://www.w3.org/2000/svg">
+  <!-- Bottom Tier -->
+  <ellipse cx="250" cy="420" rx="170" ry="22" fill="rgba(0,0,0,0.1)"/>
+  <path d="M 100 290 L 100 390 Q 250 440 400 390 L 400 290 Z" fill="#f4acb7"/>
+  <ellipse cx="250" cy="290" rx="150" ry="50" fill="#ffe5ec"/>
+
+  <!-- Top Tier -->
+  <path d="M 150 170 L 150 270 Q 250 315 350 270 L 350 170 Z" fill="#ffcad4"/>
+  <ellipse cx="250" cy="170" rx="100" ry="35" fill="#ffffff" stroke="#ffb7c5" stroke-width="3"/>
+</svg>

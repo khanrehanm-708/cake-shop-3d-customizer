@@ -1,0 +1,11 @@
+<svg viewBox="0 0 500 200" xmlns="http://www.w3.org/2000/svg">
+  <path d="M 80 30
+           Q 110 130 130 30
+           Q 160 160 190 30
+           Q 230 100 250 30
+           Q 280 170 310 30
+           Q 350 120 370 30
+           Q 400 150 420 30
+           L 420 0 L 80 0 Z"
+        fill="#3d2314" filter="drop-shadow(0px 4px 6px rgba(0,0,0,0.3))"/>
+</svg>

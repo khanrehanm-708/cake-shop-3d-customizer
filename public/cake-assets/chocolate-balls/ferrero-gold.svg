@@ -1,0 +1,14 @@
+<svg viewBox="0 0 150 150" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <radialGradient id="goldWrap" cx="35%" cy="30%" r="70%">
+      <stop offset="0%" stop-color="#fff8dc"/>
+      <stop offset="40%" stop-color="#f5d742"/>
+      <stop offset="70%" stop-color="#c9a800"/>
+      <stop offset="100%" stop-color="#8b7500"/>
+    </radialGradient>
+  </defs>
+
+  <circle cx="75" cy="75" r="65" fill="url(#goldWrap)" stroke="#8b7500" stroke-width="3" filter="drop-shadow(0px 6px 10px rgba(0,0,0,0.3))"/>
+  <ellipse cx="75" cy="55" rx="35" ry="12" fill="#d4af37" opacity="0.4"/>
+  <circle cx="75" cy="75" r="45" fill="none" stroke="#fff8dc" stroke-width="1" opacity="0.5"/>
+</svg>

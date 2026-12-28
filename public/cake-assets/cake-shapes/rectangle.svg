@@ -1,0 +1,19 @@
+<svg viewBox="0 0 500 500" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <filter id="shadow">
+      <feDropShadow dx="0" dy="12" stdDeviation="10" flood-opacity="0.15"/>
+    </filter>
+    <linearGradient id="rectTop" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#ffccd5"/>
+    </linearGradient>
+  </defs>
+
+  <polygon points="70,410 250,445 430,410 250,375" fill="rgba(0,0,0,0.08)"/>
+
+  <g filter="url(#shadow)">
+    <polygon points="80,250 250,310 250,380 80,320" fill="#e68a9c"/>
+    <polygon points="250,310 420,250 420,320 250,380" fill="#c96b7d"/>
+    <polygon points="80,250 250,190 420,250 250,310" fill="url(#rectTop)" stroke="#ffa6b9" stroke-width="2"/>
+  </g>
+</svg>

@@ -1,0 +1,30 @@
+<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <radialGradient id="cherryGrad" cx="30%" cy="25%" r="70%">
+      <stop offset="0%" stop-color="#ff3344"/>
+      <stop offset="50%" stop-color "#c00"/>
+      <stop offset="100%" stop-color "#800010"/>
+    </radialGradient>
+  </defs>
+
+  <g filter="drop-shadow(0px 6px 10px rgba(192,0,0,0.3))">
+    <!-- Cherry 1 -->
+    <g transform="translate(50, 60)">
+      <circle cx="35" cy="60" r="35" fill="url(#cherryGrad)"/>
+      <ellipse cx="35" cy="40" rx="12" ry="6" fill="#ff6b7a"/>
+      <path d="M 35 30 Q 35 5 10 0" stroke="#2d5a1a" stroke-width="3" fill="none" stroke-linecap="round"/>
+    </g>
+
+    <!-- Cherry 2 -->
+    <g transform="translate(100, 50)">
+      <circle cx="35" cy="60" r="35" fill="url(#cherryGrad)"/>
+      <ellipse cx="35" cy="40" rx="12" ry="6" fill="#ff6b7a"/>
+      <path d="M 35 30 Q 35 5 60 0" stroke="#2d5a1a" stroke-width="3" fill="none" stroke-linecap="round"/>
+    </g>
+
+    <!-- Shared stem connection -->
+    <path d="M 85 25 Q 100 15 110 25" stroke="#2d5a1a" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M 100 15 Q 100 5 100 0" stroke="#2d5a1a" stroke-width="3" fill="none" stroke-linecap="round"/>
+    <ellipse cx="100" cy="0" rx="8" ry="4" fill="#2d5a1a"/>
+  </g>
+</svg>

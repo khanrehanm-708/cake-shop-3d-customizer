@@ -1,0 +1,23 @@
+<svg viewBox="0 0 100 300" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <radialGradient id="flame" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="40%" stop-color="#ffea00"/>
+      <stop offset="80%" stop-color="#ff5400"/>
+      <stop offset="100%" stop-color="transparent"/>
+    </radialGradient>
+  </defs>
+
+  <g filter="drop-shadow(0px 4px 6px rgba(0,0,0,0.2))">
+    <!-- Flame Glow -->
+    <ellipse cx="50" cy="45" rx="25" ry="35" fill="url(#flame)"/>
+    <!-- Wick -->
+    <line x1="50" y1="75" x2="50" y2="90" stroke="#222" stroke-width="3"/>
+    <!-- Candle Stick -->
+    <rect x="35" y="90" width="30" height="180" rx="4" fill="#ff70a6"/>
+    <!-- Stripes -->
+    <path d="M 35 110 L 65 130 L 65 145 L 35 125 Z" fill="#ffffff"/>
+    <path d="M 35 160 L 65 180 L 65 195 L 35 175 Z" fill="#ffffff"/>
+    <path d="M 35 210 L 65 230 L 65 245 L 35 225 Z" fill="#ffffff"/>
+  </g>
+</svg>

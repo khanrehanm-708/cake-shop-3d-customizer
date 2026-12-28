@@ -1,0 +1,13 @@
+<svg viewBox="0 0 150 150" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <radialGradient id="heartGrad" cx="50%" cy="30%" r="70%">
+      <stop offset="0%" stop-color="#ff8fa3"/>
+      <stop offset="100%" stop-color="#e55a7c"/>
+    </radialGradient>
+  </defs>
+
+  <path d="M 75 110 C 25 75 10 40 35 25 C 47 18 60 18 75 25 C 90 18 103 18 115 25 C 140 40 125 75 75 110 Z" fill="url(#heartGrad)" filter="drop-shadow(0px 4px 6px rgba(229, 90, 124, 0.4))"/>
+  <path d="M 75 105 C 35 75 22 45 42 32 C 53 25 63 25 75 32 C 87 25 97 25 108 32 C 128 45 115 75 75 105 Z" fill="#ffcce0" opacity="0.5"/>
+  <circle cx="55" cy="50" r="5" fill="#ff6b8a"/>
+  <circle cx="95" cy="50" r="5" fill="#ff6b8a"/>
+</svg>

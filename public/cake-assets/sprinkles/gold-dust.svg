@@ -1,0 +1,16 @@
+<svg viewBox="0 0 300 300" xmlns="http://www.w3.org/2000/svg">
+  <g filter="drop-shadow(0px 1px 2px rgba(212, 175, 55, 0.4))">
+    <circle cx="60" cy="80" r="3" fill="#d4af37" opacity="0.9"/>
+    <circle cx="120" cy="60" r="2" fill="#ffe066" opacity="0.8"/>
+    <circle cx="190" cy="100" r="4" fill="#d4af37" opacity="0.9"/>
+    <circle cx="80" cy="150" r="2" fill="#ffe066" opacity="0.7"/>
+    <circle cx="160" cy="160" r="3" fill="#d4af37" opacity="0.8"/>
+    <circle cx="220" cy="130" r="2" fill="#ffe066" opacity="0.8"/>
+    <circle cx="100" cy="220" r="3" fill="#d4af37" opacity="0.9"/>
+    <circle cx="180" cy="230" r="2" fill="#ffe066" opacity="0.7"/>
+    <circle cx="240" cy="190" r="4" fill="#d4af37" opacity="0.8"/>
+    <circle cx="40" cy="120" r="2" fill="#ffe066" opacity="0.6"/>
+    <circle cx="260" cy="70" r="3" fill="#d4af37" opacity="0.9"/>
+    <circle cx="280" cy="200" r="2" fill="#ffe066" opacity="0.7"/>
+  </g>
+</svg>

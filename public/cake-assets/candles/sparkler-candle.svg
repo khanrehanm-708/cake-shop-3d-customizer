@@ -1,0 +1,30 @@
+<svg viewBox="0 0 100 300" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <radialGradient id="goldSpark" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="30%" stop-color "#fff0a0"/>
+      <stop offset="70%" stop-color "#d4af37"/>
+      <stop offset="100%" stop-color="transparent"/>
+    </radialGradient>
+  </defs>
+
+  <g filter="drop-shadow(0px 4px 6px rgba(0,0,0,0.2))">
+    <!-- Sparkler sparks -->
+    <g stroke="url(#goldSpark)" stroke-width="1.5" stroke-linecap="round">
+      <line x1="50" y1="50" x2="30" y2="60" opacity="0.9"/>
+      <line x1="50" y1="50" x2="70" y2="60" opacity="0.9"/>
+      <line x1="50" y1="50" x2="40" y2="75" opacity="0.7"/>
+      <line x1="50" y1="50" x2="60" y2="75" opacity="0.7"/>
+      <line x1="50" y1="50" x2="25" y2="55" opacity="0.6"/>
+      <line x1="50" y1="50" x2="75" y2="55" opacity="0.6"/>
+    </g>
+    <circle cx="50" cy="50" r="18" fill="url(#goldSpark)" opacity="0.9"/>
+
+    <!-- Wire stem -->
+    <line x1="50" y1="70" x2="50" y2="250" stroke="#d4af37" stroke-width="3"/>
+
+    <!-- Handle -->
+    <rect x="30" y="250" width="40" height="30" rx="4" fill="#d4af37"/>
+    <rect x="35" y="255" width="30" height="20" rx="3" fill="#8b7500"/>
+  </g>
+</svg>

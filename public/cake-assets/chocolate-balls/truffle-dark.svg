@@ -1,0 +1,16 @@
+<svg viewBox="0 0 150 150" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <radialGradient id="truffleDark" cx="35%" cy="30%" r="70%">
+      <stop offset="0%" stop-color="#4a3728"/>
+      <stop offset="50%" stop-color="#2d1b12"/>
+      <stop offset="100%" stop-color="#1a0d07"/>
+    </radialGradient>
+  </defs>
+
+  <circle cx="75" cy="75" r="65" fill="url(#truffleDark)" filter="drop-shadow(0px 6px 10px rgba(0,0,0,0.3))"/>
+  <circle cx="60" cy="55" r="8" fill="#3d2b1f" opacity="0.6"/>
+  <circle cx="90" cy="60" r="5" fill="#3d2b1f" opacity="0.4"/>
+  <circle cx="70" cy="95" r="4" fill="#3d2b1f" opacity="0.3"/>
+  <!-- Cocoa dust highlight -->
+  <circle cx="75" cy="75" r="45" fill="none" stroke="#5d4e37" stroke-width="0.5" opacity="0.2"/>
+</svg>

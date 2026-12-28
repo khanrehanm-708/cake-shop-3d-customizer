@@ -1,0 +1,30 @@
+<svg viewBox="0 0 300 400" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="mirrorGold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fff8e7"/>
+      <stop offset="25%" stop-color "#ffe066"/>
+      <stop offset="50%" stop-color "#d4af37"/>
+      <stop offset="75%" stop-color "#c9a800"/>
+      <stop offset="100%" stop-color "#8b7500"/>
+    </linearGradient>
+    <filter id="glow">
+      <feGaussianBlur stdDeviation="3" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <g filter="url(#glow)">
+    <!-- Topper Stick -->
+    <rect x="145" y="180" width="10" height="200" rx="5" fill="url(#mirrorGold)"/>
+    <ellipse cx="150" cy="380" rx="15" ry="8" fill="url(#mirrorGold)"/>
+
+    <!-- Happy Birthday Text Plate -->
+    <g transform="translate(150, 160)">
+      <rect x="-110" y="-30" width="220" height="60" rx="15" fill="url(#mirrorGold)" stroke="#8b7500" stroke-width="3"/>
+      <text x="0" y="12" text-anchor="middle" fill="#5c4e00" font-family="'Dancing Script', 'Playfair Display', cursive" font-size="32" font-weight="bold">Happy Birthday</text>
+    </g>
+  </g>
+</svg>
