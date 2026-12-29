@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { supabase, hasSupabase } from '../lib/supabase.js';
-import { fetchProducts, fetchCategories, fetchTestimonials, fetchOrders, updateOrderStatus, saveProductsToDb, deleteProductFromDb, saveImagesToDb, deleteImagesFromDb, uploadImage, deleteImage, listImages, fetchBanners, saveBannersToDb, deleteBannerFromDb, fetchHomeContent, saveHomeContentToDb, saveSiteSettingsToDb } from '../lib/data.js';
+import { fetchProducts, fetchCategories, fetchTestimonials, fetchOrders, updateOrderDetails, saveProductsToDb, deleteProductFromDb, saveImagesToDb, deleteImagesFromDb, uploadImage, deleteImage, listImages, fetchBanners, saveBannersToDb, deleteBannerFromDb, fetchHomeContent, saveHomeContentToDb, saveSiteSettingsToDb } from '../lib/data.js';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   LayoutDashboard,
@@ -67,6 +67,7 @@ import {
   Gem,
   Diamond,
   Sparkle,
+  AlertTriangle,
 } from 'lucide-react';
 
 // Admin auth is handled by Supabase Auth (email+password). See supabase/schema.sql admin_users table for role gating.
@@ -1317,18 +1318,52 @@ function TestimonialForm({ testimonial, products, onSave, onClose }) {
 function OrdersTab({ orders, onUpdateStatus }) {
   const [statusFilter, setStatusFilter] = useState('all');
   const [search, setSearch] = useState('');
+  const [viewOrder, setViewOrder] = useState(null);
+
+  const statusOptions = ['Pending Confirmation', 'Processing', 'Shipped', 'Delivered', 'Cancelled'];
+
+  const normalizedStatusFilter = statusFilter === 'all' ? statusFilter :
+    (statusFilter === 'Pending Confirmation' ? 'Pending Confirmation' : statusFilter);
 
   const filteredOrders = useMemo(() => {
     return orders.filter(o => {
-      const matchesSearch = o.customer.toLowerCase().includes(search.toLowerCase()) ||
-                           o.id.toLowerCase().includes(search.toLowerCase()) ||
-                           o.email.toLowerCase().includes(search.toLowerCase());
-      const matchesStatus = statusFilter === 'all' || o.status === statusFilter;
+      const matchesSearch = (o.customer || '').toLowerCase().includes(search.toLowerCase()) ||
+                           (o.id || '').toLowerCase().includes(search.toLowerCase()) ||
+                           (o.email || '').toLowerCase().includes(search.toLowerCase());
+      const oStatus = o.status || 'Pending Confirmation';
+      const matchesStatus = normalizedStatusFilter === 'all' || oStatus === normalizedStatusFilter;
       return matchesSearch && matchesStatus;
     });
   }, [orders, search, statusFilter]);
 
-  const statusOptions = ['pending', 'processing', 'shipped', 'delivered', 'cancelled'];
+  const getBadgeClass = (status) => {
+    switch (status) {
+      case 'Delivered': return 'bg-green-100 text-green-700';
+      case 'Processing': return 'bg-blue-100 text-blue-700';
+      case 'Shipped': return 'bg-purple-100 text-purple-700';
+      case 'Cancelled': return 'bg-red-100 text-red-700';
+      default: return 'bg-amber-100 text-amber-700';
+    }
+  };
+
+  const handleView = (o) => setViewOrder(o);
+  const handleClose = () => setViewOrder(null);
+
+  const handleSaveDetails = (e) => {
+    e.preventDefault();
+    if (!viewOrder) return;
+    const ref = viewOrder.reference || viewOrder.id;
+    const form = new FormData(e.target);
+    const updates = {
+      status: form.get('status'),
+      payment_status: form.get('payment_status'),
+      payment_method: form.get('payment_method'),
+      payment_reference: form.get('payment_reference'),
+      internal_notes: form.get('internal_notes'),
+    };
+    onUpdateStatus({ reference: ref, status: updates.status, ...updates });
+    setViewOrder(null);
+  };
 
   return (
     <div className="space-y-6">
@@ -1339,7 +1374,7 @@ function OrdersTab({ orders, onUpdateStatus }) {
         </div>
         <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="px-4 py-3 rounded-xl border-2 border-slate-200 focus:border-brand-500 outline-none bg-white w-full sm:w-auto">
           <option value="all">All Statuses</option>
-          {statusOptions.map(s => <option key={s} value={s}>{s.charAt(0).toUpperCase() + s.slice(1)}</option>)}
+          {statusOptions.map(s => <option key={s} value={s}>{s}</option>)}
         </select>
       </div>
 
@@ -1350,18 +1385,145 @@ function OrdersTab({ orders, onUpdateStatus }) {
           { key: 'email', label: 'Email' },
           { key: 'phone', label: 'Phone' },
           { key: 'total', label: 'Total', render: (v) => `₹${v.toLocaleString()}` },
-          { key: 'status', label: 'Status', render: (v) => (
-            <select value={v} onChange={(e) => onUpdateStatus({id: row.id, status: e.target.value})} className={`px-2 py-1 rounded-full text-xs font-medium ${v === 'delivered' ? 'bg-green-100 text-green-700' : v === 'processing' ? 'bg-blue-100 text-blue-700' : v === 'shipped' ? 'bg-purple-100 text-purple-700' : v === 'pending' ? 'bg-amber-100 text-amber-700' : 'bg-red-100 text-red-700'}`}>
-              {statusOptions.map(s => <option key={s} value={s}>{s.charAt(0).toUpperCase() + s.slice(1)}</option>)}
-            </select>
-          )},
+          { key: 'status', label: 'Status', render: (v) => {
+            const dbStatus = v || 'Pending Confirmation';
+            return (
+              <span className={`px-2 py-1 rounded-full text-xs font-medium ${getBadgeClass(dbStatus)}`}>
+                {dbStatus}
+              </span>
+            );
+          }},
           { key: 'date', label: 'Date' },
         ]}
         data={filteredOrders}
-        onView={(o) => alert(`Order ${o.id} - ${o.customer}\n${o.address}\nTotal: ₹${o.total}`)}
+        onView={handleView}
         onDelete={(o) => { if (confirm(`Delete order ${o.id}?`)) alert('Delete functionality would be implemented here'); }}
         emptyMessage="No orders found"
       />
+
+      {viewOrder && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-3xl max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between p-6 border-b border-slate-200">
+              <h3 className="font-display text-lg text-slate-900">Order #{viewOrder.reference || viewOrder.id}</h3>
+              <button onClick={handleClose} className="text-slate-400 hover:text-slate-600"><X className="w-5 h-5" /></button>
+            </div>
+
+            <form onSubmit={handleSaveDetails} className="p-6 space-y-8">
+              <div className="grid md:grid-cols-3 gap-6">
+                <div className="col-span-3 md:col-span-2">
+                  <div className="flex justify-between items-start border-b pb-4 mb-4">
+                    <div>
+                      <h4 className="font-medium text-slate-900">{viewOrder.customer_name || viewOrder.customer}</h4>
+                      <p className="text-sm text-slate-500">{viewOrder.customer_email || viewOrder.email}</p>
+                    </div>
+                    <div className="text-right">
+                      <p className="font-semibold text-slate-900">₹{(viewOrder.total || viewOrder.grand_total || viewOrder.total_price || 0).toLocaleString()}</p>
+                      <p className="text-xs text-slate-400">Placed {viewOrder.created_at ? new Date(viewOrder.created_at).toLocaleDateString() : ''}</p>
+                    </div>
+                  </div>
+                </div>
+
+                <div>
+                  <div className="flex items-center gap-2 mb-1">
+                    <span className="text-xs font-medium text-slate-600 uppercase">Status</span>
+                    <select name="status" className="w-full p-2 rounded-lg border border-slate-200 bg-white text-sm focus:border-brand-500 outline-none">
+                      {statusOptions.map(s => <option key={s} value={s}>{s}</option>)}
+                    </select>
+                  </div>
+                </div>
+
+                <div>
+                  <div className="flex items-center gap-2 mb-1">
+                    <span className="text-xs font-medium text-slate-600 uppercase">Payment Status</span>
+                    <select name="payment_status" className="w-full p-2 rounded-lg border border-slate-200 bg-white text-sm focus:border-brand-500 outline-none">
+                      <option value="unpaid">Unpaid</option>
+                      <option value="paid">Paid</option>
+                      <option value="partially_paid">Partially Paid</option>
+                      <option value="refunded">Refunded</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div>
+                  <div className="flex items-center gap-2 mb-1">
+                    <span className="text-xs font-medium text-slate-600 uppercase">Payment Method</span>
+                    <select name="payment_method" className="w-full p-2 rounded-lg border border-slate-200 bg-white text-sm focus:border-brand-500 outline-none">
+                      <option value="cod">Cash on Delivery</option>
+                      <option value="upi">UPI</option>
+                      <option value="card">Card</option>
+                      <option value="bank_transfer">Bank Transfer</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div className="col-span-3">
+                  <div className="flex items-center gap-2 mb-1">
+                    <span className="text-xs font-medium text-slate-600 uppercase">Payment Reference</span>
+                    <input name="payment_reference" type="text" defaultValue={viewOrder.payment_reference || ''} className="w-full p-2 rounded-lg border border-slate-200 bg-white text-sm focus:border-brand-500 outline-none" placeholder="Transaction ID..." />
+                  </div>
+                </div>
+
+                <div className="col-span-3 bg-amber-50 border border-amber-100 rounded-xl p-4">
+                  <div className="flex items-start gap-3">
+                    <AlertTriangle className="w-5 h-5 text-amber-600 mt-0.5" />
+                    <div>
+                      <h4 className="text-sm font-medium text-amber-800">Internal Notes (Admin Only)</h4>
+                      <p className="text-xs text-amber-700">Visible only to administrators. Never shared with customers.</p>
+                    </div>
+                  </div>
+                  <textarea name="internal_notes" defaultValue={viewOrder.internal_notes || ''} rows="3" className="w-full mt-2 p-3 rounded-lg border border-slate-200 focus:border-brand-500 outline-none bg-white text-sm" placeholder="Internal notes for this order..." />
+                </div>
+
+                <div className="col-span-3">
+                  <h4 className="text-sm font-medium text-slate-900 mb-3">Order Items</h4>
+                  <div className="space-y-3">
+                    {(viewOrder.items || []).map((item, idx) => (
+                      <div key={idx} className="flex gap-3 p-3 bg-slate-50 rounded-lg border border-slate-100">
+                        <img src={item.image || ''} alt={item.name} className="w-16 h-16 rounded object-cover" />
+                        <div className="flex-1">
+                          <h4 className="text-sm font-medium text-slate-900">{item.name || item.product_name}</h4>
+                          <p className="text-xs text-slate-600">Qty: {item.quantity}</p>
+                          <p className="text-xs text-slate-600">₹{item.price || item.unit_price}</p>
+                          {(item.variants || []).length > 0 && (
+                            <p className="text-xs text-brand-600 font-medium">Variants: {(item.variants).map(v => v.label).join(', ')}</p>
+                          )}
+                          {(item.addons || []).length > 0 && (
+                            <p className="text-xs text-amber-600 font-medium">Add-ons: {(item.addons).map(a => a.label).join(', ')}</p>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="col-span-3 md:col-span-2">
+                  <h4 className="text-sm font-medium text-slate-900 mb-3">Delivery Details</h4>
+                  <p className="text-sm text-slate-600">{viewOrder.delivery_address || viewOrder.address}</p>
+                  <p className="text-sm text-slate-600">{viewOrder.delivery_city || viewOrder.city}</p>
+                  <p className="text-sm text-slate-600">{viewOrder.delivery_pincode || viewOrder.pincode}</p>
+                  <p className="text-sm text-slate-600">{viewOrder.delivery_date || viewOrder.deliveryDate}</p>
+                  <p className="text-sm text-slate-600">{viewOrder.delivery_slot || viewOrder.timeSlot}</p>
+                </div>
+
+                <div className="col-span-3 md:col-span-1">
+                  <h4 className="text-sm font-medium text-slate-900 mb-3">Customer Phone</h4>
+                  <p className="text-sm text-slate-600">{viewOrder.customer_phone || viewOrder.phone}</p>
+                </div>
+              </div>
+
+              <div className="border-t border-slate-200 pt-6">
+                <button type="submit" className="px-6 py-3 rounded-xl bg-brand-600 text-white font-medium hover:bg-brand-700 transition flex items-center justify-center gap-2 shadow-lg shadow-brand-500/20">
+                  <Save className="w-5 h-5" /> Save Order Details
+                </button>
+                <button type="button" onClick={handleClose} className="ml-3 px-6 py-3 rounded-xl border-2 border-slate-200 text-slate-700 font-medium hover:bg-slate-50 transition">
+                  Cancel
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -1372,10 +1534,14 @@ function SettingsTab({ onSaveSettings }) {
     siteDescription: 'Premium handcrafted cakes for every occasion',
     contactEmail: 'hello@alishahomebaker.com',
     contactPhone: '+91 98765 43210',
+    whatsapp: '+91 98765 43210',
     address: '123 Bakery Lane, Bangalore, Karnataka 560001',
     currency: 'INR',
     taxRate: 0,
-    freeShippingThreshold: 2000,
+    deliveryCharge: 40,
+    minOrderAmount: 1000,
+    serviceablePins: '',
+    deliverySlots: '',
     enableCustomCakes: true,
     enableReviews: true,
     maintenanceMode: false,
@@ -1390,6 +1556,7 @@ function SettingsTab({ onSaveSettings }) {
           <FormField label="Site Description" value={settings.siteDescription} onChange={(e) => setSettings({...settings, siteDescription: e.target.value})}><textarea value={settings.siteDescription} onChange={(e) => setSettings({...settings, siteDescription: e.target.value})} rows={2} className="w-full px-4 py-3 rounded-xl border-2 border-slate-200 focus:border-brand-500 outline-none resize-none" /></FormField>
           <FormField label="Contact Email" value={settings.contactEmail} onChange={(e) => setSettings({...settings, contactEmail: e.target.value})} type="email" />
           <FormField label="Contact Phone" value={settings.contactPhone} onChange={(e) => setSettings({...settings, contactPhone: e.target.value})} />
+          <FormField label="WhatsApp Business Number" value={settings.whatsapp} onChange={(e) => setSettings({...settings, whatsapp: e.target.value})} placeholder="+91 98765 43210" />
           <FormField label="Address" value={settings.address} onChange={(e) => setSettings({...settings, address: e.target.value})}><textarea value={settings.address} onChange={(e) => setSettings({...settings, address: e.target.value})} rows={2} className="w-full px-4 py-3 rounded-xl border-2 border-slate-200 focus:border-brand-500 outline-none resize-none" /></FormField>
         </div>
       </div>
@@ -1399,7 +1566,16 @@ function SettingsTab({ onSaveSettings }) {
         <div className="grid md:grid-cols-3 gap-4">
           <FormField label="Currency" value={settings.currency} onChange={(e) => setSettings({...settings, currency: e.target.value})} />
           <FormField label="Tax Rate (%)" value={settings.taxRate} onChange={(e) => setSettings({...settings, taxRate: parseFloat(e.target.value) || 0})} type="number" step="0.1" />
-          <FormField label="Free Shipping Threshold" value={settings.freeShippingThreshold} onChange={(e) => setSettings({...settings, freeShippingThreshold: parseInt(e.target.value) || 0})} type="number" />
+          <FormField label="Delivery Charge" value={settings.deliveryCharge} onChange={(e) => setSettings({...settings, deliveryCharge: parseInt(e.target.value) || 0})} type="number" />
+          <FormField label="Min Order Amount (Free Delivery)" value={settings.minOrderAmount} onChange={(e) => setSettings({...settings, minOrderAmount: parseInt(e.target.value) || 0})} type="number" />
+        </div>
+      </div>
+
+      <div className="bg-white rounded-2xl p-6 shadow-sm border border-brand-50">
+        <h3 className="font-display text-lg text-slate-900 mb-6 flex items-center gap-2"><MapPin className="w-5 h-5 text-brand-600" /> Delivery Settings</h3>
+        <div className="space-y-4">
+          <FormField label="Serviceable PIN Codes" value={settings.serviceablePins} onChange={(e) => setSettings({...settings, serviceablePins: e.target.value})} placeholder="560001, 560002" />
+          <FormField label="Delivery Slots" value={settings.deliverySlots} onChange={(e) => setSettings({...settings, deliverySlots: e.target.value})} placeholder="9:00 AM - 11:00 AM, 11:00 AM - 1:00 PM" />
         </div>
       </div>
 
@@ -1537,9 +1713,23 @@ export default function AdminDashboard() {
       case 'testimonials':
         return <TestimonialsTab testimonials={testimonials} products={products} onSave={saveTestimonials} onDelete={(t) => { if (confirm(`Delete testimonial?`)) saveTestimonials(testimonials.filter(x => x.id !== t.id)); }} onAdd={() => { /* add logic */ }} />;
       case 'orders':
-        return <OrdersTab orders={orders} onUpdateStatus={(o) => { saveOrders(orders.map(x => x.id === o.id ? { ...x, status: o.status } : x)); updateOrderStatus(o.id, o.status).catch(() => {}); }} />;
+        return <OrdersTab orders={orders} onUpdateStatus={(o) => {
+          const updates = {
+            status: o.status,
+            payment_status: o.payment_status,
+            payment_method: o.payment_method,
+            payment_reference: o.payment_reference,
+            internal_notes: o.internal_notes,
+          };
+          saveOrders(orders.map(x => (x.id === o.reference || x.reference === o.reference) ? { ...x, ...updates } : x));
+          updateOrderDetails(o.reference, updates).catch(() => {});
+        }} />;
       case 'settings':
-        return <SettingsTab onSaveSettings={(s) => { saveToStorage(STORAGE_KEYS.SETTINGS, s); alert('Settings saved!'); }} />;
+        return <SettingsTab onSaveSettings={async (s) => {
+          saveToStorage(STORAGE_KEYS.SETTINGS, s);
+          if (hasSupabase) await saveSiteSettingsToDb(s);
+          alert('Settings saved!');
+        }} />;
       case 'images':
         return <ImageUploadTab onSaveImages={saveImages} onDeleteImages={deleteImages} />;
       default:

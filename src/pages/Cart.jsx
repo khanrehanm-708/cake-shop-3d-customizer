@@ -16,8 +16,6 @@ const TIME_SLOTS = [
   '7:00 PM - 9:00 PM',
 ];
 
-const DELIVERY_FEE = 40;
-const FREE_DELIVERY_THRESHOLD = 1000;
 
 export default function Cart() {
   const { cartItems, updateQuantity, removeFromCart, clearCart, cartTotal } = useCart();
@@ -36,16 +34,9 @@ export default function Cart() {
     notes: '',
   });
 
-  const [orders, setOrders] = useState(() => {
-    try {
-      return JSON.parse(localStorage.getItem('orders') || '[]');
-    } catch {
-      return [];
-    }
-  });
-
-  const deliveryFee =
-    cartTotal === 0 ? 0 : cartTotal >= FREE_DELIVERY_THRESHOLD ? 0 : DELIVERY_FEE;
+  const deliveryFee = settings
+  ? (cartTotal === 0 ? 0 : cartTotal >= Number(settings.minOrderAmount || 1000) ? 0 : Number(settings.deliveryCharge || 40))
+  : (cartTotal === 0 ? 0 : cartTotal >= 1000 ? 0 : 40);
   const grandTotal = cartTotal + deliveryFee;
 
   const handleInput = (e) => {
@@ -68,10 +59,14 @@ export default function Cart() {
       const newOrder = await createOrder({
         delivery_date: form.date,
         time_slot: form.slot,
+        idempotency_key: crypto.randomUUID(),
         items: cartItems.map((item) => ({
+          id: item.id,
           name: item.name,
           quantity: item.quantity,
           price: item.price,
+          variants: item.variants || [],
+          addons: item.addons || [],
           is_custom: item.isCustom || false,
           customization: item.customization || null,
         })),
@@ -234,6 +229,12 @@ export default function Cart() {
                           {item.isCustom && <Cake className="w-4 h-4 inline text-brand-500 mr-1" />}
                           {item.name}
                         </h3>
+                        {(item.variants || []).length > 0 || (item.addons || []).length > 0 && (
+                          <div className="text-xs text-slate-500 mt-1 flex flex-wrap gap-1">
+                            {(item.variants || []).map((v) => <span key={v.id} className="bg-brand-50 text-brand-700 px-2 py-0.5 rounded text-[10px]">{v.label}</span>)}
+                            {(item.addons || []).map((a) => <span key={a.id} className="bg-amber-50 text-amber-700 px-2 py-0.5 rounded text-[10px]">{a.label}</span>)}
+                          </div>
+                        )}
                         {item.isCustom && item.customization && (
                           <div className="text-sm text-slate-500 mt-1">
                             <p>Size: {item.customization.size}</p>
@@ -259,21 +260,21 @@ export default function Cart() {
                     <div className="flex items-center gap-3 mt-3">
                       <div className="flex items-center border border-slate-200 rounded-lg">
                         <button
-                          onClick={() => updateQuantity(item.id, item.quantity - 1)}
+                          onClick={() => updateQuantity(item.id, item.quantity - 1, item.variants || [], item.addons || [])}
                           className="p-1.5 hover:bg-slate-100"
                         >
                           <Minus className="w-4 h-4" />
                         </button>
                         <span className="w-8 text-center">{item.quantity}</span>
                         <button
-                          onClick={() => updateQuantity(item.id, item.quantity + 1)}
+                          onClick={() => updateQuantity(item.id, item.quantity + 1, item.variants || [], item.addons || [])}
                           className="p-1.5 hover:bg-slate-100"
                         >
                           <Plus className="w-4 h-4" />
                         </button>
                       </div>
                       <span className="text-slate-600">
-                        Total: ₹{item.price * item.quantity}
+                        Total: ₹{((Number(item.price) || 0) + (item.variants || []).reduce((s, v) => s + Number(v.price_delta || 0), 0) + (item.addons || []).reduce((s, a) => s + Number(a.price_delta || 0), 0)) * item.quantity}
                       </span>
                     </div>
                   </div>
@@ -480,7 +481,7 @@ export default function Cart() {
                   <div className="mt-4 space-y-2 text-sm text-slate-600">
                     <div className="flex items-center gap-2">
                       <Truck className="w-4 h-4 text-brand-500" />
-                      Free delivery on orders above ₹{FREE_DELIVERY_THRESHOLD}
+                      Free delivery on orders above ₹{settings?.min_order_amount || 1000}
                     </div>
                     <div className="flex items-center gap-2">
                       <Clock className="w-4 h-4 text-brand-500" />

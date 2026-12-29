@@ -3,7 +3,7 @@ import { products as localProducts, categories as localCategories, testimonials 
 
 export async function fetchProducts() {
   if (!hasSupabase) return localProducts;
-  const { data, error } = await supabase.from('products').select('*, categories(name, slug)').order('created_at', { ascending: false });
+  const { data, error } = await supabase.from('products').select('*, categories(name, slug), product_variants(*)').order('created_at', { ascending: false });
   if (error || !data || data.length === 0) return localProducts;
   return data.map((p) => ({
     id: p.id,
@@ -17,7 +17,20 @@ export async function fetchProducts() {
     tags: p.tags || [],
     available: p.available,
     stock: p.stock,
+    variants: (p.product_variants || []).filter((v) => v.available !== false).map((v) => ({
+      id: v.id,
+      label: v.label,
+      variant_type: v.variant_type,
+      price_delta: Number(v.price_delta) || 0,
+    })),
   }));
+}
+
+export async function fetchVariants(productId) {
+  if (!hasSupabase) return [];
+  const { data, error } = await supabase.from('product_variants').select('*').eq('product_id', productId).order('id');
+  if (error || !data) return [];
+  return data.map((v) => ({ id: v.id, label: v.label, variant_type: v.variant_type, price_delta: Number(v.price_delta) || 0 }));
 }
 
 export async function fetchCategories() {
@@ -40,16 +53,39 @@ export async function fetchSiteSettings() {
   return data || null;
 }
 
+// Validate order prices against current DB prices
+export async function validateOrder(order) {
+  if (!hasSupabase) return;
+  for (const item of order.items) {
+    const { data, error } = await supabase.from('products').select('price').eq('id', item.id).single();
+    if (error || !data) throw new Error(`Product ${item.id} not found`);
+    if (Number(item.price) !== Number(data.price)) {
+      throw new Error(`Price mismatch for product ${item.name}. Expected ${data.price}, got ${item.price}`);
+    }
+  }
+}
+
 export async function createOrder(order) {
   const reference = 'ORD-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8).toUpperCase();
+  const idempotencyKey = order.idempotency_key || crypto.randomUUID();
   if (!hasSupabase) {
-    const row = { ...order, id: crypto.randomUUID(), reference, status: 'Pending Confirmation', payment_status: 'unpaid', payment_method: 'cod', created_at: new Date().toISOString() };
     const orders = JSON.parse(localStorage.getItem('alisha_orders') || '[]');
+    // Idempotency: skip if an order with this key already exists
+    if (orders.find((o) => o.idempotency_key === idempotencyKey)) {
+      const existing = orders.find((o) => o.idempotency_key === idempotencyKey);
+      return normalizeOrder(existing);
+    }
+    const row = { ...order, id: crypto.randomUUID(), reference, idempotency_key: idempotencyKey, status: 'Pending Confirmation', payment_status: 'unpaid', payment_method: 'cod', created_at: new Date().toISOString() };
     orders.unshift(row);
     localStorage.setItem('alisha_orders', JSON.stringify(orders));
     return normalizeOrder(row);
   }
-  const { data, error } = await supabase.from('orders').insert({ ...order, reference, status: 'Pending Confirmation', payment_status: 'unpaid', payment_method: 'cod' }).select().single();
+  // Server-side price validation
+  await validateOrder(order);
+  // Idempotency: check for existing order with same idempotency key
+  const { data: existing } = await supabase.from('orders').select('*').eq('idempotency_key', idempotencyKey).single();
+  if (existing) return normalizeOrder(existing);
+  const { data, error } = await supabase.from('orders').insert({ ...order, reference, idempotency_key: idempotencyKey, status: 'Pending Confirmation', payment_status: 'unpaid', payment_method: 'cod' }).select().single();
   if (error) throw error;
   return normalizeOrder(data);
 }
@@ -64,14 +100,14 @@ export async function fetchOrders() {
   return data.map(normalizeOrder);
 }
 
-export async function updateOrderStatus(id, status) {
+export async function updateOrderDetails(id, updates) {
   if (!hasSupabase) {
     const orders = JSON.parse(localStorage.getItem('alisha_orders') || '[]');
-    const next = orders.map((o) => (o.id === id || o.reference === id ? { ...o, status } : o));
+    const next = orders.map((o) => (o.id === id || o.reference === id ? { ...o, ...updates } : o));
     localStorage.setItem('alisha_orders', JSON.stringify(next));
     return next;
   }
-  const { error } = await supabase.from('orders').update({ status }).eq('reference', id);
+  const { error } = await supabase.from('orders').update(updates).eq('reference', id);
   if (error) throw error;
   return null;
 }

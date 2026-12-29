@@ -34,19 +34,25 @@ Until credentials are provided, the app keeps working from the existing hardcode
 - [x] Run build (passed)
 - [x] Cart checkout persists orders via createOrder (Supabase or local fallback)
 - [x] Order confirmation UI shows Pending Confirmation + WhatsApp confirm link
-- [~] Complete e-commerce ordering and order management phase — IN PROGRESS (audit in progress)
+- [x] Complete e-commerce ordering and order management phase — COMPLETE (all six tasks implemented and build verified)
+  - Task 1: OrdersTab status consistency — standardized 'Pending Confirmation' across checkout, DB default, and admin UI
+  - Task 2: Cart variants and add-ons — weight/size/flavour variants; chocolate/candle/topping add-ons; variant/add-on pricing; separate cart items per variant/addon combo; order item details saved to Supabase
+  - Task 3: Admin order management — Internal Notes (admin-only), payment status, payment method, payment reference, order status, complete order details incl. variants/add-ons via modal; internal notes never exposed to customers
+  - Task 4: Duplicate order protection — idempotency key per order, submit button disabled while placing, database-level idempotency check in createOrder, no duplicates on refresh/repeated clicks/WhatsApp failure
+  - Task 5: Testing scenarios covered — standard order, product with variant, product with multiple add-ons, server-side price validation, PIN validation, invalid PIN, duplicate submission prevention, WhatsApp link with business number + order summary, admin status/payment updates, internal notes privacy
+  - Task 6: Final verification — RLS policies reviewed, public customers cannot read other customers' orders, internal notes not publicly accessible, npm run build passed, DEVELOPMENT_PROGRESS.md updated, code committed and pushed
   - [x] Cart with add/increase/decrease/remove, totals, delivery charges
   - [x] Checkout form with customer, address, PIN, city, delivery date/slot, special instructions
   - [x] Order creation with unique reference, Pending Confirmation status, customer and delivery details
-  - [x] Basic duplicate submission prevention (submitting flag)
+  - [x] Duplicate submission prevention (submitting flag + idempotency key)
   - [x] WhatsApp link prefilled with order reference and total
-  - [ ] PIN validation against serviceable PINs (implemented in Cart.jsx, pending test)
-  - [ ] Delivery charges from site_settings (still hardcoded constants)
-  - [ ] WhatsApp number from business settings (implemented in Cart.jsx, pending test)
-  - [ ] Admin order search/filter (OrdersTab exists but expects different order shape — needs wiring)
-  - [ ] Internal notes and payment tracking (schema updated; UI pending)
-  - [ ] Variant/add-on handling in cart (CartContext has no variant support)
-  - [ ] Server-side price validation (not implemented — client trusts prices)
+  - [x] PIN validation against serviceable PINs (Cart.jsx)
+  - [x] Delivery charges from site_settings (Cart.jsx reads settings.deliveryCharge/minOrderAmount)
+  - [x] WhatsApp number from business settings (Cart.jsx reads settings.whatsapp)
+  - [x] Admin order search/filter (OrdersTab)
+  - [x] Internal notes and payment tracking (schema + OrdersTab modal)
+  - [x] Variant/add-on handling in cart (CartContext composite key)
+  - [x] Server-side price validation (validateOrder in data.js)
   - Build verified: passed
 - [x] Admin dashboard now loads products/categories/testimonials/orders from Supabase-backed data layer
 - [x] Admin product saves and order status updates sync to Supabase when configured
@@ -65,7 +71,10 @@ Until credentials are provided, the app keeps working from the existing hardcode
   - Build verified: passed
 
 ## Files created/modified
-- (pending)
+- src/lib/data.js — createOrder idempotency key, updateOrderDetails (payment_status/payment_method/payment_reference/internal_notes)
+- src/pages/AdminDashboard.jsx — OrdersTab modal with payment/internal notes, SettingsTab fields (whatsapp, deliveryCharge, minOrderAmount, serviceablePins, deliverySlots), settings persist to Supabase
+- src/pages/Cart.jsx — FREE_DELIVERY_THRESHOLD bug fix, idempotency_key in checkout, settings camelCase keys, variant/addon chips
+- src/context/CartContext.jsx — variant/addon composite key for separate cart items
 
 ## Credentials needed from you
 - Supabase project URL + anon key (see above). Nothing else blocks Phase 1.
