@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { supabase, hasSupabase } from '../lib/supabase.js';
-import { fetchProducts, fetchCategories, fetchTestimonials, fetchOrders, updateOrderStatus, saveProductsToDb, deleteProductFromDb } from '../lib/data.js';
+import { fetchProducts, fetchCategories, fetchTestimonials, fetchOrders, updateOrderStatus, saveProductsToDb, deleteProductFromDb, saveImagesToDb, deleteImagesFromDb, uploadImage, deleteImage, listImages } from '../lib/data.js';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   LayoutDashboard,
@@ -1135,8 +1135,17 @@ function ImageUploadTab({ onSaveImages, onDeleteImages }) {
     try {
       const path = await uploadImage(selectedFile);
       if (path) {
-        const newImage = { path, url: await getPublicUrl(path) };
-        onSaveImages(prev => [...prev, newImage]);
+        const url = await getPublicUrl(path);
+        const newImage = {
+          id: crypto.randomUUID(),
+          file_name: selectedFile.name,
+          path,
+          url,
+          upload_date: new Date().toISOString(),
+          file_size: selectedFile.size,
+          image_type: 'product',
+        };
+        await onSaveImages([newImage]);
         setSelectedFile(null);
         // Refresh the image list
         const listed = await listImages();
@@ -1154,7 +1163,7 @@ function ImageUploadTab({ onSaveImages, onDeleteImages }) {
       setDeleting(true);
       try {
         await deleteImage(path);
-        onDeleteImages(path);
+        await onDeleteImages(path);
         const listed = await listImages();
         setImages(listed);
       } catch (err) {
@@ -1497,8 +1506,15 @@ export default function AdminDashboard() {
   const saveCakeOptions = (newOptions) => { setCakeOptions(newOptions); saveToStorage(STORAGE_KEYS.CAKE_OPTIONS, newOptions); };
   const saveHomeContent = (newContent) => { setHomeContent(newContent); saveToStorage(STORAGE_KEYS.HOME_CONTENT, newContent); };
   const saveBanners = (newBanners) => { setBanners(newBanners); saveToStorage(STORAGE_KEYS.BANNERS, newBanners); };
-  const saveImages = (newImages) => { setImages(newImages); saveToStorage(STORAGE_KEYS.ORDERS, JSON.stringify(newImages)); };
-  const deleteImages = (path) => { setImages(prev => prev.filter(img => img.path !== path)); };
+  const saveImages = async (newImages) => {
+  await saveImagesToDb(newImages);
+  setImages(prev => [...prev, ...newImages]);
+};
+
+  const deleteImages = async (path) => {
+    await deleteImagesFromDb([path]);
+    setImages(prev => prev.filter(img => img.path !== path));
+  };
 
   if (!isAuthenticated) {
     return <LoginForm onLogin={handleLogin} />;

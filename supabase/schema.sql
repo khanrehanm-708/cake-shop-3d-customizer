@@ -115,6 +115,18 @@ create table if not exists public.faqs (
   active boolean default true
 );
 
+-- ---------- admin_images ----------
+create table if not exists public.admin_images (
+  id uuid primary key default uuid_generate_v4(),
+  file_name text not null,
+  storage_path text not null,
+  public_url text not null,
+  upload_date timestamptz default now(),
+  file_size int,
+  image_type text default 'product',
+  uploaded_by uuid references public.admin_users(id)
+);
+
 -- ---------- admin users (managed via Supabase Auth; this maps roles) ----------
 create table if not exists public.admin_users (
   id uuid primary key references auth.users(id) on delete cascade,

@@ -132,6 +132,37 @@ export async function listImages() {
   }));
 }
 
+export async function saveImagesToDb(images) {
+  if (!hasSupabase) return;
+  for (const img of images) {
+    const { error } = await supabase.from('admin_images').upsert({
+      id: img.id,
+      file_name: img.file_name,
+      storage_path: img.path,
+      public_url: img.url,
+      upload_date: img.upload_date,
+      file_size: img.file_size,
+      image_type: img.image_type,
+      uploaded_by: img.uploaded_by,
+    });
+    if (error) throw error;
+  }
+}
+
+export async function deleteImagesFromDb(paths) {
+  if (!hasSupabase) return;
+  // Delete from Supabase Storage first
+  if (paths && paths.length > 0) {
+    const { error: storageError } = await supabase.storage.from('product-images').remove(paths);
+    if (storageError) throw storageError;
+  }
+  // Delete records from database
+  if (paths && paths.length > 0) {
+    const { error } = await supabase.from('admin_images').delete().in('storage_path', paths);
+    if (error) throw error;
+  }
+}
+
 function normalizeOrder(o) {
   return {
     id: o.reference || o.id,

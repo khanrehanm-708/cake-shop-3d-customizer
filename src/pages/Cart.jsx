@@ -5,6 +5,7 @@ import {
   Calendar, Cake, Lock, Sparkles,
 } from 'lucide-react';
 import { useCart } from '../context/CartContext';
+import { createOrder } from '../lib/data.js';
 
 const TIME_SLOTS = [
   '9:00 AM - 11:00 AM',
@@ -52,43 +53,41 @@ export default function Cart() {
     setForm((prev) => ({ ...prev, [name]: value }));
   };
 
-  const handleCheckout = (e) => {
+  const [submitting, setSubmitting] = useState(false);
+  const handleCheckout = async (e) => {
     e.preventDefault();
     if (!form.name || !form.phone || !form.address || !form.date || !form.slot) return;
-
-    const newOrder = {
-      id: `ORD-${Date.now().toString().slice(-8)}`,
-      date: new Date().toISOString(),
-      deliveryDate: form.date,
-      timeSlot: form.slot,
-      items: cartItems.map((item) => ({
-        name: item.name,
-        quantity: item.quantity,
-        price: item.price,
-        isCustom: item.isCustom || false,
-        customization: item.customization || null,
-      })),
-      subtotal: cartTotal,
-      deliveryFee,
-      grandTotal,
-      customer: {
-        name: form.name,
-        phone: form.phone,
-        email: form.email,
+    setSubmitting(true);
+    try {
+      const newOrder = await createOrder({
+        delivery_date: form.date,
+        time_slot: form.slot,
+        items: cartItems.map((item) => ({
+          name: item.name,
+          quantity: item.quantity,
+          price: item.price,
+          is_custom: item.isCustom || false,
+          customization: item.customization || null,
+        })),
+        subtotal: cartTotal,
+        delivery_fee: deliveryFee,
+        grand_total: grandTotal,
+        customer_name: form.name,
+        customer_phone: form.phone,
+        customer_email: form.email,
         address: form.address,
         city: form.city,
         pincode: form.pincode,
-      },
-      notes: form.notes,
-      status: 'confirmed',
-    };
-
-    const updatedOrders = [newOrder, ...orders];
-    setOrders(updatedOrders);
-    localStorage.setItem('orders', JSON.stringify(updatedOrders));
-    setOrderDetails(newOrder);
-    setOrderPlaced(true);
-    clearCart();
+        notes: form.notes,
+      });
+      setOrderDetails(newOrder);
+      setOrderPlaced(true);
+      clearCart();
+    } catch (err) {
+      alert('Order failed: ' + (err?.message || 'unknown error'));
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   if (orderPlaced && orderDetails) {
@@ -111,11 +110,12 @@ export default function Cart() {
           >
             Order Placed!
           </motion.h1>
-          <p className="text-slate-600 mb-2">Order ID: <span className="font-semibold">{orderDetails.id}</span></p>
+          <p className="text-slate-600 mb-2">Order ID: <span className="font-semibold">{orderDetails.reference || orderDetails.id}</span></p>
           <p className="text-slate-600 mb-6">
             Your cake will be delivered on <span className="font-semibold">{orderDetails.deliveryDate}</span> between{' '}
             <span className="font-semibold">{orderDetails.timeSlot}</span>
           </p>
+          <p className="text-sm text-slate-500 mb-4">Status: Pending Confirmation — we'll confirm via WhatsApp.</p>
           <div className="bg-white rounded-2xl p-6 shadow-sm text-left mb-6">
             <div className="flex justify-between mb-2">
               <span className="text-slate-600">Subtotal</span>
@@ -136,6 +136,15 @@ export default function Cart() {
             <p>{orderDetails.customer.address}, {orderDetails.customer.city} - {orderDetails.customer.pincode}</p>
             <p>Phone: {orderDetails.customer.phone}</p>
           </div>
+          <a
+            href={`https://wa.me/?text=${encodeURIComponent('Hi! I just placed order ' + (orderDetails.reference || orderDetails.id) + ' for ₹' + orderDetails.grandTotal + '. Please confirm.')}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-block mb-3 px-6 py-3 rounded-xl bg-green-600 text-white font-medium hover:bg-green-700 transition"
+          >
+            Confirm via WhatsApp
+          </a>
+          <br />
           <button
             onClick={() => {
               setOrderPlaced(false);
@@ -414,10 +423,11 @@ export default function Cart() {
 
                   <button
                     type="submit"
-                    className="w-full px-4 py-3 rounded-xl bg-brand-600 text-white font-medium hover:bg-brand-700 transition flex items-center justify-center gap-2"
+                    disabled={submitting}
+                    className="w-full px-4 py-3 rounded-xl bg-brand-600 text-white font-medium hover:bg-brand-700 transition flex items-center justify-center gap-2 disabled:opacity-60"
                   >
                     <Lock className="w-4 h-4" />
-                    Place Order
+                    {submitting ? 'Placing...' : 'Place Order'}
                   </button>
                   <button
                     type="button"

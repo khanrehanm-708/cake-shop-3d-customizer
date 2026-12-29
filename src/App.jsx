@@ -4,6 +4,7 @@ import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import Home from './pages/Home';
 import Menu from './pages/Menu';
+import ProductDetail from './pages/ProductDetail';
 import CustomCakeBuilder from './pages/CustomCakeBuilder';
 import Cart from './pages/Cart';
 import Contact from './pages/Contact';
@@ -37,6 +38,7 @@ export default function App() {
           <Routes location={location} key={location.pathname}>
             <Route path="/" element={<Home />} />
             <Route path="/menu" element={<Menu />} />
+            <Route path="/product/:id" element={<ProductDetail />} />
             <Route path="/custom-cake" element={<CustomCakeBuilder />} />
             <Route path="/cart" element={<Cart />} />
             <Route path="/contact" element={<Contact />} />

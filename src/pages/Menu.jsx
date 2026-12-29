@@ -1,13 +1,30 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion } from 'motion/react';
-import { Star, ShoppingBag, Cake, Heart } from 'lucide-react';
-import { products, categories } from '../data/products';
+import { Star, ShoppingBag, Cake, Heart, Loader2 } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { fetchProducts, fetchCategories } from '../lib/data.js';
 import { useCart } from '../context/CartContext';
 
 export default function Menu() {
+  const [products, setProducts] = useState([]);
+  const [categories, setCategories] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState('all');
   const [sortBy, setSortBy] = useState('featured');
   const { addToCart } = useCart();
+
+  useEffect(() => {
+    let alive = true;
+    Promise.all([fetchProducts(), fetchCategories()])
+      .then(([p, c]) => {
+        if (!alive) return;
+        setProducts(p);
+        setCategories(c.map((x) => (typeof x === 'string' ? x : x.name)));
+        setLoading(false);
+      })
+      .catch(() => { if (alive) setLoading(false); });
+    return () => { alive = false; };
+  }, []);
 
   const filteredProducts = products.filter((p) => {
     if (filter === 'all') return true;
@@ -51,7 +68,7 @@ export default function Menu() {
           >
             All
           </button>
-          {['Cakes', 'Cupcakes', 'Cookies', 'Cheesecakes', 'Brownies', 'Chocolates'].map((cat) => (
+          {categories.map((cat) => (
             <button
               key={cat}
               onClick={() => setFilter(cat.toLowerCase())}
@@ -81,8 +98,13 @@ export default function Menu() {
         </div>
 
         {/* Products Grid */}
+        {loading ? (
+          <div className="flex justify-center items-center py-20">
+            <Loader2 className="w-8 h-8 animate-spin text-brand-600" />
+          </div>
+        ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-          {sortedProducts.map((product, i) => (
+          {sortedProducts.filter((p) => p.available !== false).map((product, i) => (
             <motion.div
               key={product.id}
               initial={{ opacity: 0, y: 30 }}
@@ -105,7 +127,7 @@ export default function Menu() {
                   </button>
                 </div>
                 <div className="p-5 flex-grow flex flex-col">
-                  <h3 className="font-display text-xl text-slate-900 mb-2">{product.name}</h3>
+                  <Link to={`/product/${product.id}`} className="font-display text-xl text-slate-900 mb-2 hover:text-brand-600">{product.name}</Link>
                   <p className="text-sm text-slate-600 mb-3 flex-grow">{product.description}</p>
                   <div className="flex items-center gap-2 mb-3">
                     <Star className="w-4 h-4 fill-brand-400 text-brand-400" />
@@ -129,6 +151,7 @@ export default function Menu() {
             </motion.div>
           ))}
         </div>
+        )}
       </div>
     </div>
   );

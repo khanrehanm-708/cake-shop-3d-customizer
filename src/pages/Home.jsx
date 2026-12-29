@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, useScroll, useTransform } from 'motion/react';
 import { ArrowRight, Sparkles, Heart, Star, Cake, Cake as CakeIcon } from 'lucide-react';
-import { categories, testimonials, products } from '../data/products';
+import { fetchProducts, fetchCategories, fetchTestimonials } from '../lib/data.js';
 import { useCart } from '../context/CartContext';
 
 // Floating decorative elements - inspired by reference design with strawberries, blackberries, flowers
@@ -379,6 +379,11 @@ function About() {
 
 // Categories Section - Updated with softer, more elegant design
 function Categories() {
+  const [categories, setCategories] = useState([]);
+  useEffect(() => {
+    fetchCategories().then(setCategories).catch(() => {});
+  }, []);
+  if (categories.length === 0) return null;
   return (
     <section className="py-24 px-6 relative overflow-hidden">
       {/* Subtle background gradient */}
@@ -468,7 +473,12 @@ function Categories() {
 // Best Sellers Section - Updated with elegant design matching reference
 function BestSellers() {
   const { addToCart } = useCart();
+  const [products, setProducts] = useState([]);
+  useEffect(() => {
+    fetchProducts().then((p) => setProducts(p.slice(0, 4))).catch(() => {});
+  }, []);
 
+  if (products.length === 0) return null;
   return (
     <section className="py-24 px-6 relative overflow-hidden">
       {/* Background gradient orbs */}
@@ -530,7 +540,7 @@ function BestSellers() {
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                   />
                   <span className="absolute top-4 left-4 px-3 py-1 bg-white/95 backdrop-blur-sm rounded-full text-xs font-medium text-brand-700 shadow-sm">
-                    {product.tags[0]}
+                    {product.tags?.[0] || product.category}
                   </span>
                   {/* Wishlist heart */}
                   <button className="absolute top-4 right-4 w-10 h-10 rounded-full bg-white/90 backdrop-blur-sm flex items-center justify-center shadow-lg opacity-0 group-hover:opacity-100 transition-opacity hover:bg-brand-50 hover:text-brand-600">
@@ -566,6 +576,11 @@ function BestSellers() {
 
 // Testimonials Section - Updated with elegant design
 function Testimonials() {
+  const [testimonials, setTestimonials] = useState([]);
+  useEffect(() => {
+    fetchTestimonials().then(setTestimonials).catch(() => {});
+  }, []);
+  if (testimonials.length === 0) return null;
   return (
     <section className="py-24 px-6 relative overflow-hidden">
       {/* Background gradient orbs */}
