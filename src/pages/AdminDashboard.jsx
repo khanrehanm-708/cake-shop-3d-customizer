@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { supabase, hasSupabase } from '../lib/supabase.js';
-import { fetchProducts, fetchCategories, fetchTestimonials, fetchOrders, updateOrderStatus, saveProductsToDb, deleteProductFromDb, saveImagesToDb, deleteImagesFromDb, uploadImage, deleteImage, listImages } from '../lib/data.js';
+import { fetchProducts, fetchCategories, fetchTestimonials, fetchOrders, updateOrderStatus, saveProductsToDb, deleteProductFromDb, saveImagesToDb, deleteImagesFromDb, uploadImage, deleteImage, listImages, fetchBanners, saveBannersToDb, deleteBannerFromDb, fetchHomeContent, saveHomeContentToDb, saveSiteSettingsToDb } from '../lib/data.js';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   LayoutDashboard,

@@ -132,6 +132,51 @@ export async function listImages() {
   }));
 }
 
+export async function fetchBanners() {
+  if (!hasSupabase) return [];
+  const { data, error } = await supabase.from('banners').select('*').order('sort_order');
+  if (error || !data) return [];
+  return data;
+}
+
+export async function saveBannersToDb(banners) {
+  if (!hasSupabase) return;
+  for (const b of banners) {
+    await supabase.from('banners').upsert({
+      id: b.id,
+      title: b.title,
+      subtitle: b.subtitle,
+      image: b.image,
+      link: b.link,
+      position: b.position || 'hero',
+      active: b.active !== false,
+      sort_order: b.sort_order ?? 0,
+    });
+  }
+}
+
+export async function deleteBannerFromDb(id) {
+  if (!hasSupabase) return;
+  await supabase.from('banners').delete().eq('id', id);
+}
+
+export async function fetchHomeContent() {
+  if (!hasSupabase) return [];
+  const { data, error } = await supabase.from('home_content').select('*');
+  if (error || !data) return [];
+  return data;
+}
+
+export async function saveHomeContentToDb(content) {
+  if (!hasSupabase) return;
+  await supabase.from('home_content').upsert({ key: 'main', value: content });
+}
+
+export async function saveSiteSettingsToDb(settings) {
+  if (!hasSupabase) return;
+  await supabase.from('site_settings').upsert({ id: 1, ...settings });
+}
+
 export async function saveImagesToDb(images) {
   if (!hasSupabase) return;
   for (const img of images) {
