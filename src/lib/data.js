@@ -1,0 +1,155 @@
+import { supabase, hasSupabase } from './supabase.js';
+import { products as localProducts, categories as localCategories, testimonials as localTestimonials } from '../data/products.js';
+
+export async function fetchProducts() {
+  if (!hasSupabase) return localProducts;
+  const { data, error } = await supabase.from('products').select('*, categories(name, slug)').order('created_at', { ascending: false });
+  if (error || !data || data.length === 0) return localProducts;
+  return data.map((p) => ({
+    id: p.id,
+    name: p.name,
+    category: p.categories?.name || 'Cakes',
+    description: p.description,
+    price: Number(p.price),
+    image: p.image,
+    rating: Number(p.rating || 0),
+    reviews: p.reviews || 0,
+    tags: p.tags || [],
+    available: p.available,
+    stock: p.stock,
+  }));
+}
+
+export async function fetchCategories() {
+  if (!hasSupabase) return localCategories;
+  const { data, error } = await supabase.from('categories').select('*').order('sort_order');
+  if (error || !data || data.length === 0) return localCategories;
+  return data.map((c) => ({ id: c.id, name: c.name, slug: c.slug, image: c.image, description: c.description }));
+}
+
+export async function fetchTestimonials() {
+  if (!hasSupabase) return localTestimonials;
+  const { data, error } = await supabase.from('testimonials').select('*').eq('active', true);
+  if (error || !data || data.length === 0) return localTestimonials;
+  return data;
+}
+
+export async function fetchSiteSettings() {
+  if (!hasSupabase) return null;
+  const { data } = await supabase.from('site_settings').select('*').eq('id', 1).single();
+  return data || null;
+}
+
+export async function createOrder(order) {
+  const reference = 'ORD-' + Date.now();
+  if (!hasSupabase) {
+    const row = { ...order, id: crypto.randomUUID(), reference, status: 'Pending Confirmation', created_at: new Date().toISOString() };
+    const orders = JSON.parse(localStorage.getItem('orders') || '[]');
+    orders.unshift(row);
+    localStorage.setItem('orders', JSON.stringify(orders));
+    return normalizeOrder(row);
+  }
+  const { data, error } = await supabase.from('orders').insert({ ...order, reference, status: 'Pending Confirmation' }).select().single();
+  if (error) throw error;
+  return normalizeOrder(data);
+}
+
+export async function fetchOrders() {
+  if (!hasSupabase) {
+    const orders = JSON.parse(localStorage.getItem('alisha_orders') || '[]');
+    return orders.length ? orders : [];
+  }
+  const { data, error } = await supabase.from('orders').select('*').order('created_at', { ascending: false });
+  if (error || !data) return [];
+  return data.map(normalizeOrder);
+}
+
+export async function updateOrderStatus(id, status) {
+  if (!hasSupabase) {
+    const orders = JSON.parse(localStorage.getItem('alisha_orders') || '[]');
+    const next = orders.map((o) => (o.id === id || o.reference === id ? { ...o, status } : o));
+    localStorage.setItem('alisha_orders', JSON.stringify(next));
+    return next;
+  }
+  const { error } = await supabase.from('orders').update({ status }).eq('reference', id);
+  if (error) throw error;
+  return null;
+}
+
+export async function saveProductsToDb(products) {
+  if (!hasSupabase) {
+    localStorage.setItem('alisha_products', JSON.stringify(products));
+    return;
+  }
+  // upsert each product
+  for (const p of products) {
+    const row = {
+      id: p.id,
+      name: p.name,
+      category_id: null,
+      description: p.description,
+      price: p.price,
+      image: p.image,
+      rating: p.rating,
+      reviews: p.reviews,
+      tags: p.tags,
+      available: p.available !== false,
+      stock: p.stock ?? null,
+    };
+    await supabase.from('products').upsert(row);
+  }
+}
+
+export async function deleteProductFromDb(id) {
+  if (!hasSupabase) return;
+  await supabase.from('products').delete().eq('id', id);
+}
+
+export async function uploadImage(file) {
+  if (!hasSupabase) return null;
+  const fileName = `${Date.now()}_${file.name}`;
+  const { data, error } = await supabase.storage.from('product-images').upload(fileName, file, {
+    cacheControl: '3600',
+    contentType: file.type,
+  });
+  if (error) throw error;
+  return data.path;
+}
+
+export async function deleteImage(path) {
+  if (!hasSupabase) return;
+  const { error } = await supabase.storage.from('product-images').remove([path]);
+  if (error) throw error;
+}
+
+export async function listImages() {
+  if (!hasSupabase) return [];
+  const { data, error } = await supabase.storage.from('product-images').list();
+  if (error) throw error;
+  return data.map(item => ({
+    path: item.path,
+    url: supabase.storage.from('product-images').getPublicUrl(item.path).data.publicUrl,
+  }));
+}
+
+function normalizeOrder(o) {
+  return {
+    id: o.reference || o.id,
+    reference: o.reference,
+    deliveryDate: o.delivery_date || o.deliveryDate,
+    timeSlot: o.time_slot || o.timeSlot,
+    subtotal: Number(o.subtotal),
+    deliveryFee: Number(o.delivery_fee ?? o.deliveryFee ?? 0),
+    grandTotal: Number(o.grand_total ?? o.grandTotal),
+    customer: {
+      name: o.customer_name || o.customer?.name,
+      phone: o.customer_phone || o.customer?.phone,
+      email: o.customer_email || o.customer?.email,
+      address: o.address || o.customer?.address,
+      city: o.city || o.customer?.city,
+      pincode: o.pincode || o.customer?.pincode,
+    },
+    notes: o.notes,
+    status: o.status,
+  };
+}

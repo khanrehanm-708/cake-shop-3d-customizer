@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { supabase, hasSupabase } from '../lib/supabase.js';
+import { fetchProducts, fetchCategories, fetchTestimonials, fetchOrders, updateOrderStatus, saveProductsToDb, deleteProductFromDb } from '../lib/data.js';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   LayoutDashboard,
@@ -67,10 +69,7 @@ import {
   Sparkle,
 } from 'lucide-react';
 
-const ADMIN_CREDENTIALS = {
-  email: 'admin@alishahomebaker.com',
-  password: 'alisha2024',
-};
+// Admin auth is handled by Supabase Auth (email+password). See supabase/schema.sql admin_users table for role gating.
 
 const STORAGE_KEYS = {
   AUTH: 'alisha_admin_auth',
@@ -161,15 +160,31 @@ function LoginForm({ onLogin }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    if (email === ADMIN_CREDENTIALS.email && password === ADMIN_CREDENTIALS.password) {
-      localStorage.setItem(STORAGE_KEYS.AUTH, JSON.stringify({ token: 'admin-token', email }));
-      onLogin();
-    } else {
-      setError('Invalid credentials');
+    setError('');
+    setLoading(true);
+    try {
+      if (hasSupabase) {
+        const { error: authError } = await supabase.auth.signInWithPassword({ email, password });
+        if (authError) throw authError;
+        onLogin();
+      } else {
+        // dev fallback only
+        if (email === 'admin@alishahomebaker.com' && password === 'alisha2024') {
+          localStorage.setItem(STORAGE_KEYS.AUTH, JSON.stringify({ token: 'dev-admin', email }));
+          onLogin();
+        } else {
+          setError('Invalid credentials');
+        }
+      }
+    } catch (err) {
+      setError(err?.message || 'Invalid credentials');
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -1086,6 +1101,166 @@ function BannerForm({ banner, onSave, onClose }) {
   );
 }
 
+function ImageUploadTab({ onSaveImages, onDeleteImages }) {
+  const [selectedFile, setSelectedFile] = useState(null);
+  const [images, setImages] = useState([]);
+  const [uploading, setUploading] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [deletePath, setDeletePath] = useState('');
+
+  useEffect(() => {
+    async function loadImages() {
+      if (!hasSupabase) {
+        setImages([]);
+        return;
+      }
+      try {
+        const listed = await listImages();
+        setImages(listed);
+      } catch (err) {
+        console.error('Failed to load images:', err);
+        setImages([]);
+      }
+    }
+    loadImages();
+  }, [hasSupabase]);
+
+  const handleFileChange = (e) => {
+    setSelectedFile(e.target.files[0]);
+  };
+
+  const handleUpload = async () => {
+    if (!selectedFile) return;
+    setUploading(true);
+    try {
+      const path = await uploadImage(selectedFile);
+      if (path) {
+        const newImage = { path, url: await getPublicUrl(path) };
+        onSaveImages(prev => [...prev, newImage]);
+        setSelectedFile(null);
+        // Refresh the image list
+        const listed = await listImages();
+        setImages(listed);
+      }
+    } catch (err) {
+      console.error('Upload failed:', err);
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const handleDelete = async (path) => {
+    if (confirm('Delete this image?')) {
+      setDeleting(true);
+      try {
+        await deleteImage(path);
+        onDeleteImages(path);
+        const listed = await listImages();
+        setImages(listed);
+      } catch (err) {
+        console.error('Delete failed:', err);
+      } finally {
+        setDeleting(false);
+      }
+    }
+  };
+
+  const getPublicUrl = async (path) => {
+    if (!hasSupabase) return '';
+    return supabase.storage.from('product-images').getPublicUrl(path).data.publicUrl;
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-col sm:flex-row gap-4">
+        <div>
+          <label className="px-4 py-3 rounded-xl border-2 border-slate-300 cursor-pointer bg-slate-50 transition">
+            <input
+              type="file"
+              onChange={handleFileChange}
+              className="hidden"
+              accept="image/*"
+            />
+            <div className="flex items-center gap-2">
+              <Upload className="w-5 h-5 text-brand-500" />
+              <span className="font-medium text-slate-700">Upload Product Image</span>
+            </div>
+          </label>
+        </div>
+        <button
+          onClick={() => document.querySelector('input[type="file"]').click()}
+          className="px-4 py-2 rounded-xl bg-brand-600 text-white font-medium hover:bg-brand-700 transition flex items-center gap-2 shadow-lg shadow-brand-500/20"
+          disabled={uploading}
+        >
+          {uploading ? <Loader2 className="w-4 h-4 animate-spin" /> : ''}
+          Upload
+        </button>
+      </div>
+
+      {uploading && (
+        <div className="bg-slate-50 rounded-xl p-4">
+          <p className="text-slate-500">Uploading image...</p>
+        </div>
+      )}
+
+      <div className="bg-white rounded-2xl p-6 shadow-sm border border-brand-50">
+        <h3 className="font-display text-lg text-slate-900 mb-4 flex items-center gap-2">
+          <Image className="w-5 h-5 text-brand-600" /> Uploaded Images
+        </h3>
+
+        {images.length === 0 ? (
+          <p className="text-slate-500 text-center py-8">No images uploaded yet</p>
+        ) : (
+          <div className="grid md:grid-cols-3 gap-4">
+            {images.map((img) => (
+              <div
+                key={img.path}
+                className="bg-slate-50 rounded-xl p-4 border border-slate-200 flex flex-col items-center height-full"
+              >
+                <img
+                  src={img.url}
+                  alt={img.path}
+                  className="w-full h-40 object-cover rounded-xl mb-3"
+                />
+                <div className="text-sm text-slate-600 truncate max-w-full">{img.path.substring(0, 30)}...</div>
+                <button
+                  onClick={() => setDeletePath(img.path)}
+                  className="mt-2 text-red-500 hover:text-red-700 text-xs font-medium"
+                >
+                  Delete
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {deletePath && (
+          <div className="mt-4 p-4 bg-red-50 rounded-xl border border-red-200">
+            <p className="text-red-600">Are you sure you want to delete <strong>{deletePath}</strong>?</p>
+            <div className="flex gap-3 mt-3">
+              <button
+                onClick={() => {
+                  setDeletePath('');
+                }}
+                className="flex-1 px-4 py-3 rounded-xl border-2 border-red-300 text-red-600 hover:bg-red-50 transition cancel">
+                Cancel
+              </button>
+              <button
+                onClick={() => {
+                  handleDelete(deletePath);
+                  setDeletePath('');
+                }}
+                className="flex-1 px-4 py-3 rounded-xl bg-red-600 text-white font-medium hover:bg-red-700 transition flex items-center justify-center gap-2 shadow-lg shadow-red-500/20">
+                <Trash2 className="w-4 h-5" /> Delete
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
 function TestimonialsTab({ testimonials, products, onSave, onDelete, onAdd }) {
   const [editing, setEditing] = useState(null);
 
@@ -1261,40 +1436,69 @@ export default function AdminDashboard() {
   const [banners, setBanners] = useState([]);
 
   useEffect(() => {
-    const auth = localStorage.getItem(STORAGE_KEYS.AUTH);
-    if (auth) {
-      try {
-        const parsed = JSON.parse(auth);
-        if (parsed.token) setIsAuthenticated(true);
-      } catch {}
-    }
+    let alive = true;
+    (async () => {
+      if (hasSupabase) {
+        const { data } = await supabase.auth.getSession();
+        if (alive && data?.session) setIsAuthenticated(true);
+      } else {
+        const auth = localStorage.getItem(STORAGE_KEYS.AUTH);
+        if (auth) {
+          try {
+            const parsed = JSON.parse(auth);
+            if (parsed.token) setIsAuthenticated(true);
+          } catch {}
+        }
+      }
+    })();
+    return () => { alive = false; };
   }, []);
 
   useEffect(() => {
-    if (isAuthenticated) {
-      setProducts(getFromStorage(STORAGE_KEYS.PRODUCTS, []));
-      setCategories(getFromStorage(STORAGE_KEYS.CATEGORIES, []));
-      setTestimonials(getFromStorage(STORAGE_KEYS.TESTIMONIALS, []));
-      setOrders(getFromStorage(STORAGE_KEYS.ORDERS, defaultOrders));
+    if (!isAuthenticated) return;
+    let alive = true;
+    (async () => {
+      const [p, c, t, o] = await Promise.all([
+        fetchProducts().catch(() => getFromStorage(STORAGE_KEYS.PRODUCTS, [])),
+        fetchCategories().catch(() => getFromStorage(STORAGE_KEYS.CATEGORIES, [])),
+        fetchTestimonials().catch(() => getFromStorage(STORAGE_KEYS.TESTIMONIALS, [])),
+        fetchOrders().catch(() => getFromStorage(STORAGE_KEYS.ORDERS, defaultOrders)),
+      ]);
+      if (!alive) return;
+      setProducts(p);
+      setCategories(c);
+      setTestimonials(t);
+      setOrders(o && o.length ? o : getFromStorage(STORAGE_KEYS.ORDERS, defaultOrders));
       setCakeOptions(getFromStorage(STORAGE_KEYS.CAKE_OPTIONS, {}));
       setHomeContent(getFromStorage(STORAGE_KEYS.HOME_CONTENT, defaultHomeContent));
       setBanners(getFromStorage(STORAGE_KEYS.BANNERS, defaultBanners));
-    }
+    })();
+    return () => { alive = false; };
   }, [isAuthenticated]);
 
   const handleLogin = () => setIsAuthenticated(true);
-  const handleLogout = () => {
-    localStorage.removeItem(STORAGE_KEYS.AUTH);
+  const handleLogout = async () => {
+    if (hasSupabase) {
+      await supabase.auth.signOut();
+    } else {
+      localStorage.removeItem(STORAGE_KEYS.AUTH);
+    }
     setIsAuthenticated(false);
   };
 
-  const saveProducts = (newProducts) => { setProducts(newProducts); saveToStorage(STORAGE_KEYS.PRODUCTS, newProducts); };
+  const saveProducts = (newProducts) => {
+    setProducts(newProducts);
+    saveToStorage(STORAGE_KEYS.PRODUCTS, newProducts);
+    saveProductsToDb(newProducts).catch(() => {});
+  };
   const saveCategories = (newCategories) => { setCategories(newCategories); saveToStorage(STORAGE_KEYS.CATEGORIES, newCategories); };
   const saveTestimonials = (newTestimonials) => { setTestimonials(newTestimonials); saveToStorage(STORAGE_KEYS.TESTIMONIALS, newTestimonials); };
   const saveOrders = (newOrders) => { setOrders(newOrders); saveToStorage(STORAGE_KEYS.ORDERS, newOrders); };
   const saveCakeOptions = (newOptions) => { setCakeOptions(newOptions); saveToStorage(STORAGE_KEYS.CAKE_OPTIONS, newOptions); };
   const saveHomeContent = (newContent) => { setHomeContent(newContent); saveToStorage(STORAGE_KEYS.HOME_CONTENT, newContent); };
   const saveBanners = (newBanners) => { setBanners(newBanners); saveToStorage(STORAGE_KEYS.BANNERS, newBanners); };
+  const saveImages = (newImages) => { setImages(newImages); saveToStorage(STORAGE_KEYS.ORDERS, JSON.stringify(newImages)); };
+  const deleteImages = (path) => { setImages(prev => prev.filter(img => img.path !== path)); };
 
   if (!isAuthenticated) {
     return <LoginForm onLogin={handleLogin} />;
@@ -1317,9 +1521,11 @@ export default function AdminDashboard() {
       case 'testimonials':
         return <TestimonialsTab testimonials={testimonials} products={products} onSave={saveTestimonials} onDelete={(t) => { if (confirm(`Delete testimonial?`)) saveTestimonials(testimonials.filter(x => x.id !== t.id)); }} onAdd={() => { /* add logic */ }} />;
       case 'orders':
-        return <OrdersTab orders={orders} onUpdateStatus={(o) => saveOrders(orders.map(x => x.id === o.id ? { ...x, status: o.status } : x))} />;
+        return <OrdersTab orders={orders} onUpdateStatus={(o) => { saveOrders(orders.map(x => x.id === o.id ? { ...x, status: o.status } : x)); updateOrderStatus(o.id, o.status).catch(() => {}); }} />;
       case 'settings':
         return <SettingsTab onSaveSettings={(s) => { saveToStorage(STORAGE_KEYS.SETTINGS, s); alert('Settings saved!'); }} />;
+      case 'images':
+        return <ImageUploadTab onSaveImages={saveImages} onDeleteImages={deleteImages} />;
       default:
         return <OverviewTab products={products} categories={categories} testimonials={testimonials} orders={orders} cakeOptions={cakeOptions} homeContent={homeContent} banners={banners} />;
     }
