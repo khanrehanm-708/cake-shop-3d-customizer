@@ -36,7 +36,19 @@ Until credentials are provided, the app keeps working from the existing hardcode
 - [x] Order confirmation UI shows Pending Confirmation + WhatsApp confirm link
 - [x] Admin dashboard now loads products/categories/testimonials/orders from Supabase-backed data layer
 - [x] Admin product saves and order status updates sync to Supabase when configured
-- [ ] Admin image upload to Supabase Storage + full CRUD persistence (next)
+- [x] Admin image upload to Supabase Storage + full CRUD persistence
+  - ImageUploadTab component with file upload, gallery, delete functionality
+  - uploadImage/deleteImage/listImages functions in data.js
+  - saveImagesToDb/deleteImagesFromDb for admin_images table persistence
+  - Replaced localStorage saveImages with database-backed persistence
+  - Build verified: passed
+- [x] Central database integration (Phase: Product Management)
+  - SQL migration file: supabase/migrations/001_central_db.sql
+  - admin_images, coupons tables added with RLS policies
+  - Products, categories, variants, settings, orders, testimonials, banners, home_content, faqs already in schema.sql
+  - Admin dashboard already wired to Supabase-backed data layer for products, categories, testimonials, orders, images
+  - Customer-facing Menu and Home pages load dynamically from Supabase with fallback to local data
+  - Build verified: passed
 
 ## Files created/modified
 - (pending)
