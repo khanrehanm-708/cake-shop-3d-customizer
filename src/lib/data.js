@@ -41,15 +41,15 @@ export async function fetchSiteSettings() {
 }
 
 export async function createOrder(order) {
-  const reference = 'ORD-' + Date.now();
+  const reference = 'ORD-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8).toUpperCase();
   if (!hasSupabase) {
-    const row = { ...order, id: crypto.randomUUID(), reference, status: 'Pending Confirmation', created_at: new Date().toISOString() };
-    const orders = JSON.parse(localStorage.getItem('orders') || '[]');
+    const row = { ...order, id: crypto.randomUUID(), reference, status: 'Pending Confirmation', payment_status: 'unpaid', payment_method: 'cod', created_at: new Date().toISOString() };
+    const orders = JSON.parse(localStorage.getItem('alisha_orders') || '[]');
     orders.unshift(row);
-    localStorage.setItem('orders', JSON.stringify(orders));
+    localStorage.setItem('alisha_orders', JSON.stringify(orders));
     return normalizeOrder(row);
   }
-  const { data, error } = await supabase.from('orders').insert({ ...order, reference, status: 'Pending Confirmation' }).select().single();
+  const { data, error } = await supabase.from('orders').insert({ ...order, reference, status: 'Pending Confirmation', payment_status: 'unpaid', payment_method: 'cod' }).select().single();
   if (error) throw error;
   return normalizeOrder(data);
 }
@@ -227,5 +227,7 @@ function normalizeOrder(o) {
     },
     notes: o.notes,
     status: o.status,
+    paymentStatus: o.payment_status || o.paymentStatus || 'unpaid',
+    paymentMethod: o.payment_method || o.paymentMethod || 'cod',
   };
 }

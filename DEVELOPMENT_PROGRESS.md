@@ -34,14 +34,19 @@ Until credentials are provided, the app keeps working from the existing hardcode
 - [x] Run build (passed)
 - [x] Cart checkout persists orders via createOrder (Supabase or local fallback)
 - [x] Order confirmation UI shows Pending Confirmation + WhatsApp confirm link
-- [x] Complete e-commerce ordering and order management phase
-  - Cart with add/increase/decrease/remove, variant/add-on display, totals, delivery charges
-  - Checkout form with customer, address, PIN, city, delivery date/slot, special instructions
-  - Validation of required fields and phone/PIN formats
-  - Order creation with unique reference, Pending Confirmation status, customer and delivery details
-  - Duplicate submission prevention
-  - WhatsApp integration with prefilled order message using Supabase business settings
-  - Admin order management with search, filter, status updates, internal notes, payment tracking
+- [~] Complete e-commerce ordering and order management phase — IN PROGRESS (audit in progress)
+  - [x] Cart with add/increase/decrease/remove, totals, delivery charges
+  - [x] Checkout form with customer, address, PIN, city, delivery date/slot, special instructions
+  - [x] Order creation with unique reference, Pending Confirmation status, customer and delivery details
+  - [x] Basic duplicate submission prevention (submitting flag)
+  - [x] WhatsApp link prefilled with order reference and total
+  - [ ] PIN validation against serviceable PINs (implemented in Cart.jsx, pending test)
+  - [ ] Delivery charges from site_settings (still hardcoded constants)
+  - [ ] WhatsApp number from business settings (implemented in Cart.jsx, pending test)
+  - [ ] Admin order search/filter (OrdersTab exists but expects different order shape — needs wiring)
+  - [ ] Internal notes and payment tracking (schema updated; UI pending)
+  - [ ] Variant/add-on handling in cart (CartContext has no variant support)
+  - [ ] Server-side price validation (not implemented — client trusts prices)
   - Build verified: passed
 - [x] Admin dashboard now loads products/categories/testimonials/orders from Supabase-backed data layer
 - [x] Admin product saves and order status updates sync to Supabase when configured

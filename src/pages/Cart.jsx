@@ -1,11 +1,11 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   ArrowLeft, ShoppingBag, Trash2, Plus, Minus, Check, Truck, Clock, MapPin,
   Calendar, Cake, Lock, Sparkles,
 } from 'lucide-react';
 import { useCart } from '../context/CartContext';
-import { createOrder } from '../lib/data.js';
+import { createOrder, fetchSiteSettings } from '../lib/data.js';
 
 const TIME_SLOTS = [
   '9:00 AM - 11:00 AM',
@@ -54,9 +54,15 @@ export default function Cart() {
   };
 
   const [submitting, setSubmitting] = useState(false);
+  const [settings, setSettings] = useState(null);
+  useEffect(() => { fetchSiteSettings().then((s) => setSettings(s)).catch(() => {}); }, []);
   const handleCheckout = async (e) => {
     e.preventDefault();
     if (!form.name || !form.phone || !form.address || !form.date || !form.slot) return;
+    if (form.pincode && settings?.serviceable_pins?.length && !settings.serviceable_pins.includes(form.pincode)) {
+      alert('Delivery not available for this PIN code.');
+      return;
+    }
     setSubmitting(true);
     try {
       const newOrder = await createOrder({
@@ -80,7 +86,7 @@ export default function Cart() {
         pincode: form.pincode,
         notes: form.notes,
       });
-      setOrderDetails(newOrder);
+      setOrderDetails({ ...newOrder, whatsapp: settings?.whatsapp || settings?.phone });
       setOrderPlaced(true);
       clearCart();
     } catch (err) {
@@ -137,7 +143,7 @@ export default function Cart() {
             <p>Phone: {orderDetails.customer.phone}</p>
           </div>
           <a
-            href={`https://wa.me/?text=${encodeURIComponent('Hi! I just placed order ' + (orderDetails.reference || orderDetails.id) + ' for ₹' + orderDetails.grandTotal + '. Please confirm.')}`}
+            href={`https://wa.me/${orderDetails.whatsapp ? orderDetails.whatsapp.replace(/[^0-9]/g, '') : ''}?text=${encodeURIComponent('Hi! I just placed order ' + (orderDetails.reference || orderDetails.id) + ' for ₹' + orderDetails.grandTotal + '. Please confirm.')}`}
             target="_blank"
             rel="noopener noreferrer"
             className="inline-block mb-3 px-6 py-3 rounded-xl bg-green-600 text-white font-medium hover:bg-green-700 transition"

@@ -74,6 +74,9 @@ create table if not exists public.orders (
   total numeric(10,2) not null,
   status text not null default 'Pending Confirmation',
   notes text,
+  payment_status text default 'unpaid',
+  payment_method text default 'cod',
+  internal_notes text,
   created_at timestamptz default now()
 );
 
