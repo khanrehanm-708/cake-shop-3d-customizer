@@ -174,13 +174,7 @@ function LoginForm({ onLogin }) {
         if (authError) throw authError;
         onLogin();
       } else {
-        // dev fallback only
-        if (email === 'admin@alishahomebaker.com' && password === 'alisha2024') {
-          localStorage.setItem(STORAGE_KEYS.AUTH, JSON.stringify({ token: 'dev-admin', email }));
-          onLogin();
-        } else {
-          setError('Invalid credentials');
-        }
+        setError('Supabase is not configured. Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to use admin login.');
       }
     } catch (err) {
       setError(err?.message || 'Invalid credentials');
@@ -223,7 +217,7 @@ function LoginForm({ onLogin }) {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               className="w-full px-4 py-3 rounded-xl border-2 border-slate-200 focus:border-brand-500 outline-none transition"
-              placeholder="admin@alishahomebaker.com"
+              placeholder="you@yourdomain.com"
               required
             />
           </div>
@@ -258,11 +252,6 @@ function LoginForm({ onLogin }) {
           </button>
         </form>
 
-        <div className="mt-6 p-4 rounded-xl bg-slate-50 text-sm text-slate-500 text-center">
-          <p className="font-medium text-slate-700 mb-1">Demo Credentials</p>
-          <p>Email: admin@alishahomebaker.com</p>
-          <p>Password: alisha2024</p>
-        </div>
       </div>
     </motion.div>
   );
@@ -1647,13 +1636,15 @@ export default function AdminDashboard() {
         fetchProducts().catch(() => getFromStorage(STORAGE_KEYS.PRODUCTS, [])),
         fetchCategories().catch(() => getFromStorage(STORAGE_KEYS.CATEGORIES, [])),
         fetchTestimonials().catch(() => getFromStorage(STORAGE_KEYS.TESTIMONIALS, [])),
-        fetchOrders().catch(() => getFromStorage(STORAGE_KEYS.ORDERS, defaultOrders)),
+        fetchOrders().catch(() => getFromStorage(STORAGE_KEYS.ORDERS, [])),
       ]);
       if (!alive) return;
       setProducts(p);
       setCategories(c);
       setTestimonials(t);
-      setOrders(o && o.length ? o : getFromStorage(STORAGE_KEYS.ORDERS, defaultOrders));
+      // Never silently show demo orders in production. Use localStorage cache only in dev (no Supabase).
+      const cachedOrders = getFromStorage(STORAGE_KEYS.ORDERS, []);
+      setOrders(Array.isArray(o) && o.length ? o : (hasSupabase ? [] : cachedOrders));
       setCakeOptions(getFromStorage(STORAGE_KEYS.CAKE_OPTIONS, {}));
       setHomeContent(getFromStorage(STORAGE_KEYS.HOME_CONTENT, defaultHomeContent));
       setBanners(getFromStorage(STORAGE_KEYS.BANNERS, defaultBanners));
